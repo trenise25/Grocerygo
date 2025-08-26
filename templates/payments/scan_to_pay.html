@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <h3 class="mb-3">Scan to Pay</h3>
+          <p class="text-muted mb-4">Use your phone to complete the payment securely with Stripe.</p>
+
+          <div class="mb-3">
+            <div id="qr-container" class="d-flex justify-content-center">
+              <img id="qr-img" alt="Scan QR to pay" class="img-fluid border rounded" style="width: 260px; height: 260px;" />
+            </div>
+          </div>
+
+          {% if amount %}
+          <div class="h4 mb-4">Amount: ${{ amount }}</div>
+          {% endif %}
+
+          <div class="d-grid gap-2">
+            <a id="open-checkout" href="{{ checkout_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-lg">Open Payment</a>
+            <button id="copy-link" class="btn btn-outline-secondary">Copy Payment Link</button>
+          </div>
+
+          <div id="status" class="mt-4 small text-muted">Waiting for payment...</div>
+        </div>
+      </div>
+
+      <div class="text-center mt-3">
+        <a href="{% url 'checkout' %}" class="text-decoration-none">Back to checkout</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{# Safely serialize variables for JS #}
+{{ checkout_url|json_script:"chkurl" }}
+{{ session_id|default_if_none:''|json_script:"sessid" }}
+<script>
+  // Build QR code using Google's chart API (simple, no extra libs). For production, replace with a local QR generator.
+  (function() {
+    const url = JSON.parse(document.getElementById('chkurl').textContent);
+    const img = document.getElementById('qr-img');
+    const encoded = encodeURIComponent(url);
+    const qrSrc = `https://chart.googleapis.com/chart?cht=qr&chs=260x260&chld=M|0&chl=${encoded}`;
+    img.src = qrSrc;
+
+    // Copy link button
+    const copyBtn = document.getElementById('copy-link');
+    if (copyBtn && navigator.clipboard) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          copyBtn.textContent = 'Link Copied!';
+          setTimeout(() => copyBtn.textContent = 'Copy Payment Link', 2000);
+        } catch (e) {
+          alert('Could not copy link.');
+        }
+      });
+    }
+
+    // Open checkout button safety
+    const openBtn = document.getElementById('open-checkout');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        // no-op: href already opens in new tab
+      });
+    }
+
+    // If we have a session_id, poll status and auto-redirect to success when paid
+    const sid = JSON.parse(document.getElementById('sessid').textContent);
+    const statusEl = document.getElementById('status');
+
+    if (sid) {
+      const poll = async () => {
+        try {
+          const res = await fetch(`{% url 'session_status' %}?session_id=${encodeURIComponent(sid)}`);
+          const data = await res.json();
+          if (data.paid) {
+            statusEl.textContent = 'Payment received. Finalizing order...';
+            window.location.href = `{% url 'payment_success' %}?session_id=${encodeURIComponent(sid)}`;
+            return;
+          }
+        } catch (e) {
+          // ignore transient errors
+        }
+        setTimeout(poll, 2000);
+      };
+      poll();
+    } else {
+      statusEl.textContent = 'Scan the QR code to pay on your phone.';
+    }
+  })();
+</script>
+{% endblock %}

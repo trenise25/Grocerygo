@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="my-4">Order History</h2>
+<div class="card">
+    <div class="card-body">
+        {% if orders %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Date</th>
+                            <th class="text-end">Items</th>
+                            <th class="text-end">Tax</th>
+                            <th class="text-end">Total</th>
+                            <th>Status</th>
+                            <th>Ship To</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td class="fw-semibold">{{ order.order_number }}</td>
+                            <td>{{ order.created_at|date:"M d, Y" }}</td>
+                            <td class="text-end">{{ order.item_count|default:0 }}</td>
+                            <td class="text-end">${{ order.tax|floatformat:2 }}</td>
+                            <td class="text-end">${{ order.order_total|floatformat:2 }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ order.status }}</span>
+                            </td>
+                            <td>
+                                {{ order.first_name }} {{ order.last_name }}<br>
+                                <small class="text-muted">{{ order.city }}, {{ order.state }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'accounts:order_detail' order.id %}" class="btn btn-outline-primary btn-sm">Details</a>
+                                    <a href="{% url 'accounts:order_invoice' order.id %}" class="btn btn-outline-secondary btn-sm">Invoice</a>
+                                    <a href="{% url 'accounts:order_invoice_pdf' order.id %}" class="btn btn-primary btn-sm">Download</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>You have no past orders.</p>
+        {% endif %}
+    </div>
+    <div class="card-footer text-muted small">
+        Tip: Click Invoice to preview, or Download to get a PDF invoice.
+    </div>
+ </div>
+{% endblock %}

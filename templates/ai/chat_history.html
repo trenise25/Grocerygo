@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chat History - GroceryGo{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .history-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .history-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    .session-list {
+        padding: 20px;
+    }
+
+    .session-item {
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .session-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .session-header {
+        background: #f8f9fa;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .session-info h4 {
+        margin: 0;
+        color: #333;
+        font-size: 1rem;
+    }
+
+    .session-date {
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .session-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .btn-view {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: opacity 0.2s;
+    }
+
+    .btn-view:hover {
+        opacity: 0.8;
+        color: white;
+        text-decoration: none;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #666;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: #ddd;
+        margin-bottom: 20px;
+    }
+
+    .back-btn {
+        background: #6c757d;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        display: inline-block;
+        margin-top: 20px;
+        transition: background-color 0.2s;
+    }
+
+    .back-btn:hover {
+        background: #5a6268;
+        color: white;
+        text-decoration: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="history-container">
+        <div class="history-header">
+            <h2>💬 Chat History</h2>
+            <p>Your previous conversations with GroceryGo Assistant</p>
+        </div>
+
+        <div class="session-list">
+            {% if sessions %}
+                {% for session in sessions %}
+                <div class="session-item">
+                    <div class="session-header">
+                        <div class="session-info">
+                            <h4>Chat Session #{{ forloop.counter }}</h4>
+                            <div class="session-date">
+                                Started: {{ session.created_at|date:"M d, Y g:i A" }}
+                                {% if session.updated_at != session.created_at %}
+                                    <br>Last updated: {{ session.updated_at|date:"M d, Y g:i A" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="session-actions">
+                            <a href="{% url 'ai:chat_session_detail' session.session_id %}" class="btn-view">
+                                View Chat
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-comments"></i>
+                    <h3>No chat history yet</h3>
+                    <p>Start a conversation with our AI assistant to see your chat history here.</p>
+                    <a href="{% url 'ai:chat' %}" class="back-btn">Start New Chat</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %} 

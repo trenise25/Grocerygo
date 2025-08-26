@@ -1,0 +1,460 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Vendor Dashboard{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h1 class="mb-0">Vendor Dashboard</h1>
+    <span class="text-muted">Welcome, {{ vendor.name }}</span>
+  </div>
+
+  <!-- Quick links -->
+  <nav class="nav nav-pills mb-4 gap-2 flex-wrap">
+    <a class="nav-link" href="{% url 'vendors:manage_products' %}"><i class="fas fa-box me-1"></i> Manage Products</a>
+    <a class="nav-link" href="{% url 'vendors:purchase_orders' %}"><i class="fas fa-clipboard-list me-1"></i> Purchase Orders</a>
+    <a class="nav-link" href="{% url 'vendors:inventory_status' %}"><i class="fas fa-warehouse me-1"></i> Inventory Status</a>
+    <a class="nav-link" href="{% url 'vendors:analytics' %}"><i class="fas fa-chart-line me-1"></i> Analytics</a>
+    <a class="nav-link" href="{% url 'vendors:brands' %}"><i class="fas fa-tags me-1"></i> Brands</a>
+    <a class="nav-link" href="{% url 'vendors:category_suggestions' %}"><i class="fas fa-sitemap me-1"></i> Category Suggestions</a>
+  </nav>
+
+  <!-- Filters -->
+  <div class="d-flex justify-content-end align-items-center mb-3">
+    <form class="d-flex align-items-center gap-2" method="get">
+      <label class="text-muted small">Range:</label>
+      <select class="form-select form-select-sm" name="days" onchange="this.form.submit()" style="width: auto;">
+        <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
+        <option value="14" {% if days == 14 %}selected{% endif %}>Last 14 days</option>
+        <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Total Sales</div>
+          <div class="h3 mb-0">$ {{ total_sales|floatformat:2 }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Products</div>
+          <div class="h3 mb-0">{{ product_count }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Orders To Fulfill</div>
+          <div class="h3 mb-0">{{ orders_to_fulfill_count }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Low/Out of Stock</div>
+          <div class="h3 mb-0">{{ low_out_total }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Today's KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="text-muted small mb-1">Today Sales</div>
+            <span class="badge {% if wow_sales_change >= 0 %}bg-success{% else %}bg-danger{% endif %}">{{ wow_sales_change|floatformat:1 }}%</span>
+          </div>
+          <div class="h4 mb-0">$ {{ today_sales|floatformat:2 }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="text-muted small mb-1">Today Orders</div>
+            <span class="badge {% if wow_orders_change >= 0 %}bg-success{% else %}bg-danger{% endif %}">{{ wow_orders_change|floatformat:1 }}%</span>
+          </div>
+          <div class="h4 mb-0">{{ today_orders }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">Units Today</div>
+          <div class="h4 mb-0">{{ today_units }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-1">AOV / Units/Order</div>
+          <div class="h6 mb-0">$ {{ today_aov|floatformat:2 }} <span class="text-muted">/ {{ today_units_per_order|floatformat:1 }}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Sales (Last {{ days }} Days)</h6>
+          <canvas id="sales7Chart" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Stock Distribution</h6>
+          <canvas id="stockChart" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 / Recent -->
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Top Products (Qty)</h6>
+          <canvas id="topProductsChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Recent Orders to Fulfill</h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for o in orders_to_fulfill %}
+                <tr>
+                  <td>{{ o.order_number }}</td>
+                  <td><span class="badge bg-warning text-dark">{{ o.status }}</span></td>
+                  <td>{{ o.created_at|date:"M d, Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">No new orders.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operational Row: Fulfillment Snapshot & Low Stock -->
+  <div class="row g-3 mt-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Fulfillment Snapshot</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-secondary">New: {{ status_counts.New|default:0 }}</span>
+            <span class="badge bg-info text-dark">Accepted: {{ status_counts.Accepted|default:0 }}</span>
+            <span class="badge bg-success">Completed: {{ status_counts.Completed|default:0 }}</span>
+            <span class="badge bg-danger">Cancelled: {{ status_counts.Cancelled|default:0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Low Stock (≤ 10)</h6>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Stock</th>
+                  <th>Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in low_stock_products %}
+                <tr>
+                  <td>{{ p.name }}</td>
+                  <td>
+                    {% if p.stock > 0 %}
+                      <span class="badge bg-warning text-dark">{{ p.stock }}</span>
+                    {% else %}
+                      <span class="badge bg-danger">0</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form method="post" action="{% url 'vendors:update_product_stock' p.id %}" class="d-flex gap-1 align-items-center">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <input type="number" name="stock" class="form-control form-control-sm" min="0" value="{{ p.stock|default:0 }}" style="width: 90px;">
+                      <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                    </form>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">No low stock items 🎉</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categories & Brands Charts -->
+  <div class="row g-3 mt-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Top Categories (Qty)</h6>
+          <canvas id="topCategoriesChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Top Brands (Qty)</h6>
+          <canvas id="topBrandsChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shipments & SLA -->
+  <div class="row g-3 mt-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Shipment Statuses</h6>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-secondary">Pending: {{ shipment_status_counts.PENDING|default:0 }}</span>
+            <span class="badge bg-primary">In Transit: {{ shipment_status_counts.IN_TRANSIT|default:0 }}</span>
+            <span class="badge bg-info text-dark">Reached Checkpoint: {{ shipment_status_counts.REACHED_CHECKPOINT|default:0 }}</span>
+            <span class="badge bg-warning text-dark">Out for Delivery: {{ shipment_status_counts.OUT_FOR_DELIVERY|default:0 }}</span>
+            <span class="badge bg-success">Delivered: {{ shipment_status_counts.DELIVERED|default:0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-1">Avg Fulfillment SLA</h6>
+          <div class="text-muted small mb-2">Order created → Shipped</div>
+          <div class="display-6">{{ sla_hours }} <span class="fs-6 text-muted">hrs</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  (function() {
+    const salesLabels = JSON.parse('{{ sales7_labels_json|default:"[]"|escapejs }}');
+    const salesData = JSON.parse('{{ sales7_data_json|default:"[]"|escapejs }}');
+    const salesDates = JSON.parse('{{ sales7_dates_json|default:"[]"|escapejs }}');
+    const stockLabels = JSON.parse('{{ stock_labels_json|default:"[]"|escapejs }}');
+    const stockData = JSON.parse('{{ stock_data_json|default:"[]"|escapejs }}');
+    const topIds = JSON.parse('{{ top_ids_json|default:"[]"|escapejs }}');
+    const topNames = JSON.parse('{{ top_names_json|default:"[]"|escapejs }}');
+    const topQty = JSON.parse('{{ top_qty_json|default:"[]"|escapejs }}');
+    const topCatNames = JSON.parse('{{ top_cat_names_json|default:"[]"|escapejs }}');
+    const topCatQty = JSON.parse('{{ top_cat_qty_json|default:"[]"|escapejs }}');
+    const topBrandNames = JSON.parse('{{ top_brand_names_json|default:"[]"|escapejs }}');
+    const topBrandQty = JSON.parse('{{ top_brand_qty_json|default:"[]"|escapejs }}');
+
+    // Base URLs for drill-down
+    const purchaseOrdersUrl = "{% url 'vendors:purchase_orders' %}";
+    const inventoryUrl = "{% url 'vendors:inventory_status' %}";
+
+    // Brand palette
+    const brand = {
+      primary: '#6C5CE7',         // indigo
+      primaryTrans: 'rgba(108,92,231,0.35)',
+      accent: '#00B894',          // green
+      accentTrans: 'rgba(0,184,148,0.35)',
+      warn: '#FDCB6E',            // yellow
+      danger: '#D63031',          // red
+      ok: '#198754'               // bootstrap success
+    };
+
+    // Sales 7 days
+    const ctx1 = document.getElementById('sales7Chart');
+    if (ctx1) {
+      new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: salesLabels,
+          datasets: [{
+            label: 'Sales',
+            data: salesData,
+            backgroundColor: brand.primaryTrans,
+            borderColor: brand.primary,
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true, ticks: { callback: (value) => '$' + value } } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const v = (ctx.parsed && (ctx.parsed.y ?? ctx.parsed)) || 0;
+                  return '$' + v;
+                }
+              }
+            }
+          },
+          onClick: (evt, elements, chart) => {
+            if (elements && elements.length) {
+              const idx = elements[0].index;
+              const iso = salesDates[idx];
+              if (iso) {
+                window.location.href = purchaseOrdersUrl + '?date=' + encodeURIComponent(iso);
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Stock doughnut
+    const ctx2 = document.getElementById('stockChart');
+    if (ctx2) {
+      new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: stockLabels,
+          datasets: [{
+            data: stockData,
+            backgroundColor: [brand.danger, brand.warn, brand.ok],
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'right' } },
+          onClick: (evt, elements, chart) => {
+            if (elements && elements.length) {
+              const idx = elements[0].index;
+              const map = ['out','low','ok'];
+              const bucket = map[idx];
+              if (bucket) {
+                window.location.href = inventoryUrl + '?stock=' + bucket;
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Top products
+    const ctx3 = document.getElementById('topProductsChart');
+    if (ctx3) {
+      new Chart(ctx3, {
+        type: 'bar',
+        data: {
+          labels: topNames,
+          datasets: [{
+            label: 'Qty',
+            data: topQty,
+            backgroundColor: brand.accentTrans,
+            borderColor: brand.accent,
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          scales: { x: { beginAtZero: true } },
+          plugins: { legend: { display: false } },
+          onClick: (evt, elements, chart) => {
+            if (elements && elements.length) {
+              const idx = elements[0].index;
+              const pid = topIds[idx];
+              if (pid) {
+                window.location.href = purchaseOrdersUrl + '?product_id=' + encodeURIComponent(pid);
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Top categories
+    const ctx4 = document.getElementById('topCategoriesChart');
+    if (ctx4) {
+      new Chart(ctx4, {
+        type: 'bar',
+        data: {
+          labels: topCatNames,
+          datasets: [{
+            label: 'Qty',
+            data: topCatQty,
+            backgroundColor: brand.warn,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          scales: { x: { beginAtZero: true } },
+          plugins: { legend: { display: false } },
+        }
+      });
+    }
+
+    // Top brands
+    const ctx5 = document.getElementById('topBrandsChart');
+    if (ctx5) {
+      new Chart(ctx5, {
+        type: 'bar',
+        data: {
+          labels: topBrandNames,
+          datasets: [{
+            label: 'Qty',
+            data: topBrandQty,
+            backgroundColor: brand.ok,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          scales: { x: { beginAtZero: true } },
+          plugins: { legend: { display: false } },
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

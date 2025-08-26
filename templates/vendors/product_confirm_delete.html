@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">Delete Product</h2>
+  <div class="alert alert-warning">
+    <strong>Are you sure?</strong> This action cannot be undone.
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <p>You're about to delete: <strong>{{ product.name }}</strong></p>
+      <p class="text-muted mb-4">If this product has past orders, it will be disabled instead of deleted.</p>
+
+      <form method="post">
+        {% csrf_token %}
+        {% if request.GET.next %}
+          <input type="hidden" name="next" value="{{ request.GET.next }}">
+        {% endif %}
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-danger">Yes, delete</button>
+          <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'vendors:manage_products' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

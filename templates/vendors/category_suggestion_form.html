@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}New Category Suggestion{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">Suggest a New Subcategory</h2>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if request.GET.next %}
+          <input type="hidden" name="next" value="{{ request.GET.next }}">
+        {% endif %}
+
+        {{ form.non_field_errors }}
+
+        <div class="mb-3">
+          <label class="form-label">Parent Category (optional)</label>
+          {{ form.parent }}
+          {{ form.parent.errors }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Suggested Subcategory Name</label>
+          {{ form.name }}
+          {{ form.name.errors }}
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Submit</button>
+          <a class="btn btn-outline-secondary" href="{% url 'vendors:category_suggestions' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-3">Storage Locations</h2>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label">Search</label>
+        <input name="q" value="{{ q }}" class="form-control" placeholder="Zone, Shelf, Bin or Warehouse name" />
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label">Warehouse</label>
+        <select name="warehouse" class="form-select">
+          <option value="">All Warehouses</option>
+          {% for w in all_warehouses %}
+          <option value="{{ w.id }}" {% if warehouse_id|default:'' == w.id|stringformat:'s' %}selected{% endif %}>{{ w.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-4">
+        <button class="btn btn-primary">Apply</button>
+        <a class="btn btn-outline-secondary" href="{% url 'warehouse:locations' %}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Warehouse</th>
+            <th>Zone</th>
+            <th>Shelf</th>
+            <th>Bin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loc in locations %}
+          <tr>
+            <td>{{ loc.warehouse.name }}</td>
+            <td>{{ loc.zone }}</td>
+            <td>{{ loc.shelf }}</td>
+            <td>{{ loc.bin }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-muted">No locations found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

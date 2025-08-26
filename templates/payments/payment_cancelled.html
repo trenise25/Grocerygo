@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="text-center my-5">
+    <h2 class="display-4 text-warning">Payment Cancelled</h2>
+    <p class="lead">Your payment process was cancelled.</p>
+    <p>Your order was not placed. You can return to your cart to try again.</p>
+    {% if error %}
+        <p class="text-muted"><small>Error: {{ error }}</small></p>
+    {% endif %}
+    <hr>
+    <p>
+        <a href="{% url 'cart' %}" class="btn btn-primary">Return to Cart</a>
+    </p>
+</div>
+{% endblock %}

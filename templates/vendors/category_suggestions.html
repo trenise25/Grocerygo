@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Category Suggestions{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="mb-0">Category Suggestions</h2>
+      <small class="text-muted">Submitted by {{ vendor.name }}</small>
+    </div>
+    <a class="btn btn-success" href="{% url 'vendors:category_suggestion_create' %}?next={{ request.get_full_path|urlencode }}">
+      <i class="fas fa-plus me-1"></i> New Suggestion
+    </a>
+  </div>
+
+  {% if messages %}
+  <div class="mb-3">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Suggested Name</th>
+          <th>Parent Category</th>
+          <th>Status</th>
+          <th>Submitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in suggestions %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.parent.name|default:"(root)" }}</td>
+          <td>
+            {% if s.status == 'approved' %}
+              <span class="badge bg-success">Approved</span>
+            {% elif s.status == 'rejected' %}
+              <span class="badge bg-danger">Rejected</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">Pending</span>
+            {% endif %}
+          </td>
+          <td>{{ s.created_at|date:"M d, Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted">No suggestions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

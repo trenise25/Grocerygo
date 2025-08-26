@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h2 class="mb-0">Shipments</h2>
+  <a href="{% url 'logistics:dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+</div>
+<form method="get" class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label">Type</label>
+        <select name="type" class="form-select">
+          <option value="">All</option>
+          <option value="INBOUND" {% if selected_type == 'INBOUND' %}selected{% endif %}>Inbound</option>
+          <option value="OUTBOUND" {% if selected_type == 'OUTBOUND' %}selected{% endif %}>Outbound</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Partner</label>
+        <select name="partner" class="form-select">
+          <option value="">All</option>
+          {% for p in partners %}
+            <option value="{{ p.id }}" {% if selected_partner == p.id %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Route</label>
+        <select name="route" class="form-select">
+          <option value="">All</option>
+          {% for r in routes %}
+            <option value="{{ r.id }}" {% if selected_route == r.id %}selected{% endif %}>{{ r.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Tracking ID or Order #">
+      </div>
+      <div class="col-md-1 text-end">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+      </div>
+    </div>
+    <div class="mt-2">
+      <a href="{% url 'logistics:shipments_list' %}" class="small">Clear filters</a>
+    </div>
+  </div>
+  </form>
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Tracking</th>
+            <th>Order</th>
+            <th>Type</th>
+            <th>Partner</th>
+            <th>Route</th>
+            <th>Expected</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in shipments %}
+          <tr>
+            <td><strong>{{ s.tracking_id }}</strong></td>
+            <td>{% if s.order %}#{{ s.order.order_number }}{% else %}—{% endif %}</td>
+            <td><span class="badge text-bg-secondary">{{ s.get_shipment_type_display }}</span></td>
+            <td>{{ s.logistics_partner|default:"—" }}</td>
+            <td>{{ s.route|default:"—" }}</td>
+            <td>{{ s.expected_delivery_date|date:'M d, H:i' }}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'logistics:shipment_detail' s.id %}">Details</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No shipments found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

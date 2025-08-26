@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chat Session - GroceryGo{% endblock %}
+
+{% block extra_css %}
+<style>
+    .session-detail-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .session-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .session-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    .session-info {
+        margin-top: 10px;
+        opacity: 0.9;
+        font-size: 0.9rem;
+    }
+
+    .messages-container {
+        height: 500px;
+        overflow-y: auto;
+        padding: 20px;
+        background: #f8f9fa;
+    }
+
+    .message {
+        margin-bottom: 15px;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    .message.user {
+        justify-content: flex-end;
+    }
+
+    .message.assistant {
+        justify-content: flex-start;
+    }
+
+    .message-content {
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        word-wrap: break-word;
+    }
+
+    .message.user .message-content {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-bottom-right-radius: 5px;
+    }
+
+    .message.assistant .message-content {
+        background: white;
+        color: #333;
+        border: 1px solid #e0e0e0;
+        border-bottom-left-radius: 5px;
+    }
+
+    .message-avatar {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        margin: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+    }
+
+    .message.user .message-avatar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .message.assistant .message-avatar {
+        background: #28a745;
+    }
+
+    .message-timestamp {
+        font-size: 0.8rem;
+        color: #999;
+        margin-top: 5px;
+        text-align: center;
+    }
+
+    .session-actions {
+        padding: 20px;
+        background: white;
+        border-top: 1px solid #e0e0e0;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: opacity 0.2s;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+        border: none;
+    }
+
+    .btn:hover {
+        opacity: 0.8;
+        color: white;
+        text-decoration: none;
+    }
+
+    .empty-messages {
+        text-align: center;
+        padding: 40px 20px;
+        color: #666;
+    }
+
+    .empty-messages i {
+        font-size: 3rem;
+        color: #ddd;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="session-detail-container">
+        <div class="session-header">
+            <h2>💬 Chat Session</h2>
+            <div class="session-info">
+                Started: {{ session.created_at|date:"M d, Y g:i A" }}
+                {% if session.updated_at != session.created_at %}
+                    <br>Last updated: {{ session.updated_at|date:"M d, Y g:i A" }}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="messages-container">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="message {{ message.message_type }}">
+                    <div class="message-avatar">
+                        {% if message.message_type == 'user' %}You{% else %}AI{% endif %}
+                    </div>
+                    <div class="message-content">
+                        {{ message.content|linebreaks }}
+                        <div class="message-timestamp">
+                            {{ message.timestamp|date:"g:i A" }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-messages">
+                    <i class="fas fa-comments"></i>
+                    <h3>No messages in this session</h3>
+                    <p>This chat session doesn't contain any messages.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="session-actions">
+            <a href="{% url 'ai:chat' %}" class="btn btn-primary">Start New Chat</a>
+            <!-- Back to History button removed -->
+        </div>
+    </div>
+</div>
+{% endblock %}

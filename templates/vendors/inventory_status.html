@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Inventory Status{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="mb-3">Inventory Status</h1>
+  <p class="text-muted">Live stock levels for {{ vendor.name }} products.</p>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Stock</th>
+          <th>Available</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>
+            {% if p.stock > 0 %}
+              <span class="badge bg-success">{{ p.stock }}</span>
+            {% else %}
+              <span class="badge bg-danger">0</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.is_available and p.stock > 0 %}
+              <span class="badge bg-success">Yes</span>
+            {% else %}
+              <span class="badge bg-secondary">No</span>
+            {% endif %}
+          </td>
+          <td>{{ p.modified_date }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted">No products yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

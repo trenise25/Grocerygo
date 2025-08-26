@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="text-center my-5">
+    <h2 class="display-4">Thank You!</h2>
+    <p class="lead">Your order has been placed successfully.</p>
+    <p>We will send you an SMS confirmation shortly.</p>
+    <hr>
+    <p><a href="{% url 'store' %}" class="btn btn-primary">Continue Shopping</a></p>
+</div>
+{% endblock %}

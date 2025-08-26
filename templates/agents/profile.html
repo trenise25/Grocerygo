@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Agent Profile & Availability</h2>
+<form method="post" class="card shadow-sm">
+  {% csrf_token %}
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Phone</label>
+        <input type="text" name="phone" class="form-control" value="{{ agent.phone }}" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Vehicle Type</label>
+        <select name="vehicle_type" class="form-select">
+          {% for val,label in agent.VEHICLE_CHOICES %}
+          <option value="{{ val }}" {% if agent.vehicle_type == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Available From (HH:MM)</label>
+        <input type="time" name="available_from" class="form-control" value="{{ agent.available_from|time:'H:i' }}" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Available To (HH:MM)</label>
+        <input type="time" name="available_to" class="form-control" value="{{ agent.available_to|time:'H:i' }}" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Service Area</label>
+        <input type="text" name="service_area" class="form-control" value="{{ agent.service_area }}" placeholder="e.g., Downtown, Zone 3" />
+      </div>
+    </div>
+  </div>
+  <div class="card-footer text-end">
+    <button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> Save</button>
+    <a href="{% url 'logistics:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}

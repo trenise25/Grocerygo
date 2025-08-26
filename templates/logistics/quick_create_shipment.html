@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Create Shipment</h2>
+<form method="post" class="card p-3 shadow-sm">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="mt-2">
+    <button class="btn btn-primary" type="submit">Create</button>
+    <a class="btn btn-outline-secondary" href="{% url 'logistics:shipments_list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-3">Warehouses</h2>
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Central</th>
+            <th class="text-end">Locations</th>
+            <th class="text-end">Units</th>
+            <th class="text-end">SKUs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in warehouses %}
+          <tr>
+            <td>{{ w.name }}</td>
+            <td>{% if w.is_central %}<span class="badge bg-info">Central</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td class="text-end">{{ w.total_locations }}</td>
+            <td class="text-end">{{ w.total_units }}</td>
+            <td class="text-end">{{ w.sku_count }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted">No warehouses found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h2 class="mb-0">Logistics Dashboard</h2>
+  <div>
+    <a href="{% url 'logistics:partners_list' %}" class="btn btn-outline-secondary me-2">Partners</a>
+    <a href="{% url 'logistics:routes_list' %}" class="btn btn-outline-secondary me-2">Routes</a>
+    <a href="{% url 'logistics:shipments_list' %}" class="btn btn-primary">Shipments</a>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="d-flex gap-2 mb-3">
+  <a class="btn btn-success" href="{% url 'logistics:quick_create_shipment' %}">+ Create Shipment</a>
+  <div class="ms-auto small text-muted d-none d-lg-block">Tip: Use Admin → Logistics → Shipments for advanced edits.</div>
+  
+</div>
+
+<div class="row g-3">
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ partners_count }}</div>
+        <div class="text-muted">Partners</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_total }}</div>
+        <div class="text-muted">Total Shipments</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_inbound }}</div>
+        <div class="text-muted">Inbound</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_outbound }}</div>
+        <div class="text-muted">Outbound</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Essential KPIs -->
+<div class="row g-3 mt-1">
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm border-success">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_created_today }}</div>
+        <div class="text-muted">Created Today</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm border-primary">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_in_transit }}</div>
+        <div class="text-muted">In Transit</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm border-secondary">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_delivered }}</div>
+        <div class="text-muted">Delivered</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card text-center shadow-sm border-danger">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ shipments_delayed }}</div>
+        <div class="text-muted">Delayed</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3 shadow-sm">
+  <div class="card-header bg-light">Recent Shipments</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Tracking</th>
+            <th>Order</th>
+            <th>Type</th>
+            <th>Partner</th>
+            <th>Route</th>
+            <th>Created</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_shipments %}
+          <tr>
+            <td><strong>{{ s.tracking_id }}</strong></td>
+            <td>{% if s.order %}#{{ s.order.order_number }}{% else %}—{% endif %}</td>
+            <td><span class="badge text-bg-secondary">{{ s.get_shipment_type_display }}</span></td>
+            <td>{{ s.logistics_partner|default:"—" }}</td>
+            <td>{{ s.route|default:"—" }}</td>
+            <td>{{ s.created_at|date:'M d, H:i' }}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'logistics:shipment_detail' s.id %}">View</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No shipments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Operational Panels -->
+<div class="row g-3 mt-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Aging Shipments (48h+ in transit)</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Tracking</th>
+                <th>Partner</th>
+                <th>Route</th>
+                <th>Shipped</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in aging_shipments %}
+              <tr>
+                <td><strong>{{ s.tracking_id }}</strong></td>
+                <td>{{ s.logistics_partner|default:"—" }}</td>
+                <td>{{ s.route|default:"—" }}</td>
+                <td>{{ s.shipped_date|date:'M d, H:i' }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'logistics:shipment_detail' s.id %}">View</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No aging shipments.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Upcoming Deliveries (next 48h)</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Tracking</th>
+                <th>Partner</th>
+                <th>ETA</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in upcoming_deliveries %}
+              <tr>
+                <td><strong>{{ s.tracking_id }}</strong></td>
+                <td>{{ s.logistics_partner|default:"—" }}</td>
+                <td>{{ s.expected_delivery_date|date:'M d, H:i' }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'logistics:shipment_detail' s.id %}">View</a></td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No upcoming deliveries.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Capacity & Fleet -->
+<div class="row g-3 mt-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Route Utilization (today)</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Region</th>
+                <th class="text-end">Planned</th>
+                <th class="text-end">Capacity</th>
+                <th class="text-end">Utilization</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in route_utilization %}
+              <tr>
+                <td>{{ item.route.name }}</td>
+                <td>{{ item.route.region }}</td>
+                <td class="text-end">{{ item.planned }}</td>
+                <td class="text-end">{{ item.capacity|default:"—" }}</td>
+                <td class="text-end">
+                  {% if item.percent is not None %}
+                    {{ item.percent|floatformat:0 }}%
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No routes configured.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Fleet & Drivers</div>
+      <div class="card-body">
+        <div class="row text-center g-3">
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.vehicles_available }}</div>
+            <div class="text-muted">Vehicles Available</div>
+          </div>
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.vehicles_on_route }}</div>
+            <div class="text-muted">Vehicles On Route</div>
+          </div>
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.capacity_available }}</div>
+            <div class="text-muted">Capacity Available</div>
+          </div>
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.upcoming_needed }}</div>
+            <div class="text-muted">Upcoming Deliveries</div>
+          </div>
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.drivers_available }}</div>
+            <div class="text-muted">Drivers Available</div>
+          </div>
+          <div class="col-6">
+            <div class="h3 mb-0">{{ fleet_summary.drivers_on_route }}</div>
+            <div class="text-muted">Drivers On Route</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</div>
+
+<div class="card mt-3 shadow-sm">
+  <div class="card-header bg-light">Recent Status Updates</div>
+  <div class="card-body p-0">
+    <ul class="list-group list-group-flush">
+      {% for st in recent_status_updates %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <strong>{{ st.shipment.tracking_id }}</strong>
+          <span class="badge text-bg-secondary ms-2">{{ st.get_status_display }}</span>
+          <small class="text-muted ms-2">{{ st.location|default:"" }}</small>
+        </div>
+        <div>
+          <small class="text-muted">{{ st.timestamp|date:'M d, H:i' }}</small>
+          <a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'logistics:shipment_detail' st.shipment.id %}">View</a>
+        </div>
+      </li>
+      {% empty %}
+      <li class="list-group-item text-center text-muted">No recent status updates.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Manage Products{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="mb-3">Manage Products</h1>
+  <p class="text-muted">Showing products for {{ vendor.name }}</p>
+
+  {% if messages %}
+  <div class="mb-3">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'vendors:brands' %}"><i class="fas fa-tags me-1"></i> Brands</a>
+      <a class="btn btn-outline-secondary" href="{% url 'vendors:category_suggestions' %}"><i class="fas fa-sitemap me-1"></i> Category Suggestions</a>
+    </div>
+    <a class="btn btn-success" href="{% url 'vendors:add_product' %}?next={{ request.get_full_path|urlencode }}">
+      <i class="fas fa-plus me-1"></i> Add Product
+    </a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Price</th>
+          <th style="width: 360px;">Stock</th>
+          <th>Available</th>
+          <th style="width: 160px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.price }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <form method="post" action="{% url 'vendors:update_product_stock' p.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="delta" value="-1">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Decrease by 1">-1</button>
+              </form>
+              <strong>{{ p.stock }}</strong>
+              <form method="post" action="{% url 'vendors:update_product_stock' p.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="delta" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Increase by 1">+1</button>
+              </form>
+              <div class="vr mx-1"></div>
+              <form class="d-flex gap-2" method="post" action="{% url 'vendors:update_product_stock' p.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="number" name="stock" min="0" value="{{ p.stock }}" class="form-control form-control-sm" style="max-width: 120px;" />
+                <button type="submit" class="btn btn-sm btn-primary">Set</button>
+              </form>
+            </div>
+          </td>
+          <td>
+            {% if p.is_available %}
+              <span class="badge bg-success">Yes</span>
+            {% else %}
+              <span class="badge bg-secondary">No</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{% url 'vendors:edit_product' p.id %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <a href="{% url 'vendors:delete_product' p.id %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-danger">Delete</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted">No products yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

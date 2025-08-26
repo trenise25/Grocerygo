@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<style>
+  /* Admin panel: hide store search and cart to keep navbar admin-focused */
+  nav.navbar form.d-flex { display: none !important; }
+  nav.navbar a.btn.btn-success { display: none !important; }
+  /* Optional: emphasize admin context */
+  nav.navbar .navbar-brand::after {
+    content: ' • Admin'; color: #ffc107; font-weight: 600; margin-left: .25rem;
+  }
+  @media (max-width: 576px){ nav.navbar .navbar-brand::after { display:none; } }
+</style>
+{% endblock %}
+
+{% block navbar_actions %}
+  {% if user.is_authenticated %}
+    <span class="me-2"><i class="fas fa-shield-alt me-1"></i>Admin</span>
+    <a class="btn btn-outline-light btn-sm me-2" href="{% url 'admin:auth_user_changelist' %}"><i class="fas fa-users-cog me-1"></i>Users</a>
+    <a class="btn btn-outline-light btn-sm me-2" href="{% url 'admin:auth_group_changelist' %}"><i class="fas fa-user-shield me-1"></i>Roles</a>
+    <a class="btn btn-outline-light btn-sm me-2" href="{% url 'admin:auth_permission_changelist' %}"><i class="fas fa-key me-1"></i>Permissions</a>
+    <a class="btn btn-outline-warning btn-sm me-2" href="{% url 'admin:payments_loghistorymodel_changelist' %}"><i class="fas fa-clipboard-check me-1"></i>System Logs</a>
+    <a class="btn btn-outline-warning btn-sm me-2" href="{% url 'admin:admin_logentry_changelist' %}"><i class="fas fa-history me-1"></i>Activity</a>
+    <a class="btn btn-outline-info btn-sm me-2" href="{% url 'admin:index' %}"><i class="fas fa-toolbox me-1"></i>Django Admin</a>
+    <a class="btn btn-light btn-sm" href="{% url 'account_logout' %}"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<h2 class="mb-3">Admin Control Panel</h2>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Orders Today</div>
+            <div class="fs-3 fw-bold">{{ orders_today }}</div>
+          </div>
+          <i class="fas fa-shopping-basket fa-2x text-primary"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Active Users Today</div>
+            <div class="fs-3 fw-bold">{{ active_users_today }}</div>
+          </div>
+          <i class="fas fa-users fa-2x text-success"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Deliveries In Progress</div>
+            <div class="fs-3 fw-bold">{{ deliveries_in_progress }}</div>
+          </div>
+          <i class="fas fa-motorcycle fa-2x text-warning"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-dark text-white">Last 7 Days Orders</div>
+  <div class="card-body">
+    <canvas id="ordersChart" height="90"></canvas>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">Operations</div>
+      <div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:index' %}"><i class="fas fa-tools me-2"></i>Django Admin</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'accounts:order_history' %}"><i class="fas fa-list me-2"></i>Orders (Quick View)</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:orders_order_changelist' %}"><i class="fas fa-clipboard-list me-2"></i>Order Management</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:orders_order_add' %}"><i class="fas fa-plus me-2"></i>Add Order</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:store_product_changelist' %}"><i class="fas fa-warehouse me-2"></i>Inventory Management</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:store_product_add' %}"><i class="fas fa-plus me-2"></i>Add Product</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:index' %}"><i class="fas fa-dollar-sign me-2"></i>Payments & Refunds</a>
+        {% if admin_logs_url %}
+          <a class="list-group-item list-group-item-action" href="{{ admin_logs_url }}"><i class="fas fa-clipboard-check me-2"></i>System Logs</a>
+        {% else %}
+          <span class="list-group-item disabled"><i class="fas fa-clipboard-check me-2"></i>System Logs (unavailable)</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">Management</div>
+      <div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:auth_user_changelist' %}"><i class="fas fa-user-cog me-2"></i>User Management</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:vendors_vendor_changelist' %}"><i class="fas fa-store me-2"></i>Vendor Management</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:store_product_changelist' %}"><i class="fas fa-box-open me-2"></i>Product Management</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'accounts:admin_control' %}"><i class="fas fa-chart-line me-2"></i>Reports & Analytics</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'admin:index' %}"><i class="fas fa-cog me-2"></i>Settings</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_data|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const labels = JSON.parse(document.getElementById('chart-labels').textContent);
+  const series = JSON.parse(document.getElementById('chart-data').textContent);
+  const ctx = document.getElementById('ordersChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Orders',
+        data: series,
+        fill: false,
+        borderColor: '#0d6efd',
+        backgroundColor: '#0d6efd',
+        tension: 0.2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+  </script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-3">Shipments</h2>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Search</label>
+        <input name="q" value="{{ q }}" class="form-control" placeholder="Tracking ID, Order #, or Vendor name" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Type</label>
+        <select name="type" class="form-select">
+          <option value="">All</option>
+          <option value="INBOUND" {% if type == 'INBOUND' %}selected{% endif %}>Inbound</option>
+          <option value="OUTBOUND" {% if type == 'OUTBOUND' %}selected{% endif %}>Outbound</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Warehouse</label>
+        <select name="warehouse" class="form-select">
+          <option value="">All Warehouses</option>
+          {% for w in all_warehouses %}
+          <option value="{{ w.id }}" {% if warehouse_id|default:'' == w.id|stringformat:'s' %}selected{% endif %}>{{ w.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100">Apply</button>
+      </div>
+    </form>
+  </div>
+ </div>
+
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Type</th>
+            <th>Order</th>
+            <th>Vendor</th>
+            <th>Source WH</th>
+            <th>Destination WH</th>
+            <th>Logistics Partner</th>
+            <th>Route</th>
+            <th>Shipped</th>
+            <th>Expected</th>
+            <th>Delivered</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in shipments %}
+          <tr>
+            <td>{{ s.tracking_id }}</td>
+            <td>{{ s.get_shipment_type_display }}</td>
+            <td>{% if s.order %}#{{ s.order.order_number }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if s.vendor %}{{ s.vendor.name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if s.source_warehouse %}{{ s.source_warehouse.name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if s.destination_warehouse %}{{ s.destination_warehouse.name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if s.logistics_partner %}{{ s.logistics_partner.name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if s.route %}{{ s.route.name }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{{ s.shipped_date|date:'Y-m-d H:i'|default:'—' }}</td>
+            <td>{{ s.expected_delivery_date|date:'Y-m-d H:i'|default:'—' }}</td>
+            <td>{{ s.actual_delivery_date|date:'Y-m-d H:i'|default:'—' }}</td>
+            <td>{{ s.created_at|date:'Y-m-d H:i' }}</td>
+            <td class="text-end">
+              {% if s.order %}
+              <form method="post" action="{% url 'delivery:assign_to_me' s.order.id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-primary" title="Assign this order to me">
+                  Assign to Me
+                </button>
+              </form>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="13" class="text-center text-muted">No shipments found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

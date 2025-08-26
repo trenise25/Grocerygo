@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load mathfilters %}
+
+{% block content %}
+<h2 class="my-4">Order Details</h2>
+
+<!-- Order Status Progress Bar -->
+<div class="mb-4">
+  <div class="d-flex justify-content-between align-items-center">
+    {% for step in status_steps %}
+      <div class="text-center flex-fill">
+        <div class="rounded-circle mx-auto mb-1"
+             style="width: 36px; height: 36px; line-height: 36px; background-color: {% if forloop.counter <= current_step_index %}#198754{% else %}#dee2e6{% endif %}; color: white; font-weight: bold;">
+          {{ forloop.counter }}
+        </div>
+        <small class="d-block">{{ step.label }}</small>
+      </div>
+      {% if not forloop.last %}
+        <div class="flex-fill border-top" style="border-width: 3px !important; border-color: {% if forloop.counter < current_step_index %}#198754{% else %}#dee2e6{% endif %};"></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row">
+    <!-- Order & Shipping Info -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                Order #{{ order.order_number }}
+            </div>
+            <div class="card-body">
+                <p><strong>Order Date:</strong> {{ order.created_at|date:"M d, Y" }}</p>
+                <p><strong>Order Total:</strong> ₹{{ order.order_total|floatformat:2 }}</p>
+                <p><strong>Status:</strong> {{ order.status }}</p>
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-header">
+                Shipping Address
+            </div>
+            <div class="card-body">
+                <p>{{ order.first_name }} {{ order.last_name }}</p>
+                <p>{{ order.address_line_1 }}</p>
+                {% if order.address_line_2 %}<p>{{ order.address_line_2 }}</p>{% endif %}
+                <p>{{ order.city }}, {{ order.state }}</p>
+                <p>{{ order.country }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shipment Tracking -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                Shipment Tracking
+            </div>
+            <div class="card-body">
+                {% if shipment %}
+                    <p><strong>Tracking ID:</strong> {{ shipment.tracking_id }}</p>
+                    <p><strong>Logistics Partner:</strong> {{ shipment.logistics_partner.name }}</p>
+                    <hr>
+                    <h5 class="mb-3">Route Details</h5>
+                    <p><strong>Route Name:</strong> {{ shipment.route.name }}</p>
+                    <p><strong>Region:</strong> {{ shipment.route.region }}</p>
+                    <h6>Checkpoints:</h6>
+                    <ol class="list-group list-group-numbered list-group-flush mb-3">
+                        {% for checkpoint in shipment.route.checkpoints.all %}
+                            <li class="list-group-item">{{ checkpoint.name }}</li>
+                        {% endfor %}
+                    </ol>
+                    <hr>
+                    <h5 class="mb-3">Tracking History</h5>
+                    <ul class="list-group list-group-flush">
+                        {% for status in shipment.statuses.all %}
+                            <li class="list-group-item">
+                                <strong>{{ status.get_status_display }}</strong>
+                                {% if status.location %}<p class="mb-0 text-muted">Location: {{ status.location }}</p>{% endif %}
+                                <small class="text-muted">{{ status.timestamp|date:"M d, Y, P" }}</small>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item">No tracking updates yet.</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>This order has not been shipped yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mb-3">Items in this Order</h4>
+<div class="card">
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order_items %}
+                <tr>
+                    <td>{{ item.product.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>₹{{ item.product_price|floatformat:2 }}</td>
+                    <td>₹{{ item.quantity|mul:item.product_price|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

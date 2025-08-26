@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load mathfilters %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center my-3">
+  <h2 class="mb-0">Invoice</h2>
+  <div>
+    <a href="{% url 'accounts:order_invoice_pdf' order.id %}" class="btn btn-primary btn-sm me-2">
+      <i class="fa fa-download me-1"></i> Download PDF
+    </a>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="fa fa-print me-1"></i> Print
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <h5 class="mb-2">GroceryGo</h5>
+        <div class="text-muted small">Thank you for your purchase!</div>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <div><strong>Order #:</strong> {{ order.order_number }}</div>
+        <div><strong>Date:</strong> {{ order.created_at|date:'M d, Y h:i A' }}</div>
+        <div><strong>Status:</strong> <span class="badge bg-secondary">{{ order.status }}</span></div>
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <h6 class="text-uppercase text-muted">Bill To</h6>
+        <div>{{ order.first_name }} {{ order.last_name }}</div>
+        <div>{{ order.address_line_1 }}</div>
+        {% if order.address_line_2 %}<div>{{ order.address_line_2 }}</div>{% endif %}
+        <div>{{ order.city }}, {{ order.state }}, {{ order.country }}</div>
+        <div class="small text-muted">Phone: {{ order.phone }} | Email: {{ order.email }}</div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Item</th>
+            <th class="text-end">Qty</th>
+            <th class="text-end">Price</th>
+            <th class="text-end">Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in order_items %}
+          {% with lt=it.quantity|mul:it.product_price %}
+          <tr>
+            <td>{{ it.product.name }}</td>
+            <td class="text-end">{{ it.quantity }}</td>
+            <td class="text-end">${{ it.product_price|floatformat:2 }}</td>
+            <td class="text-end">${{ lt|floatformat:2 }}</td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row justify-content-end">
+      <div class="col-md-5">
+        <div class="d-flex justify-content-between">
+          <span class="fw-semibold">Subtotal</span>
+          <span>${{ subtotal|floatformat:2 }}</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="fw-semibold">Tax</span>
+          <span>${{ order.tax|floatformat:2 }}</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between">
+          <span class="fw-bold">Total</span>
+          <span class="fw-bold">${{ order.order_total|floatformat:2 }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

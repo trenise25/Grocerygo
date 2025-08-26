@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h2 class="mb-0">Shipment {{ shipment.tracking_id }}</h2>
+  <div>
+    <a href="{% url 'logistics:shipments_list' %}" class="btn btn-outline-secondary">Back to Shipments</a>
+    {% if tracking_url %}
+      <a href="{{ tracking_url }}" target="_blank" class="btn btn-primary ms-2">Track Externally</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Details</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Order</dt>
+          <dd class="col-sm-8">{% if shipment.order %}#{{ shipment.order.order_number }}{% else %}—{% endif %}</dd>
+
+          <dt class="col-sm-4">Type</dt>
+          <dd class="col-sm-8">{{ shipment.get_shipment_type_display }}</dd>
+
+          <dt class="col-sm-4">Partner</dt>
+          <dd class="col-sm-8">{{ shipment.logistics_partner|default:"—" }}</dd>
+
+          <dt class="col-sm-4">Route</dt>
+          <dd class="col-sm-8">{{ shipment.route|default:"—" }}</dd>
+
+          <dt class="col-sm-4">Expected</dt>
+          <dd class="col-sm-8">{{ shipment.expected_delivery_date|date:'M d, H:i' }}</dd>
+
+          <dt class="col-sm-4">Created</dt>
+          <dd class="col-sm-8">{{ shipment.created_at|date:'M d, H:i' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-light">Status Timeline</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr><th>Time</th><th>Status</th><th>Location</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              {% for st in statuses %}
+              <tr>
+                <td>{{ st.timestamp|date:'M d, H:i' }}</td>
+                <td><span class="badge text-bg-info">{{ st.get_status_display }}</span></td>
+                <td>{{ st.location|default:"—" }}</td>
+                <td class="text-break">{{ st.notes|default:"" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No status updates yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% if can_update %}
+      <div class="card shadow-sm mt-3">
+        <div class="card-header bg-light">Add Status Update</div>
+        <div class="card-body">
+          <form method="post" action="{% url 'logistics:shipment_status_add' shipment.id %}">
+            {% csrf_token %}
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" required>
+                  {% for value, label in status_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Location</label>
+                <input type="text" name="location" class="form-control" placeholder="e.g., Vashi Hub">
+              </div>
+              <div class="col-md-12">
+                <label class="form-label">Notes</label>
+                <textarea name="notes" class="form-control" rows="2" placeholder="Optional notes"></textarea>
+              </div>
+              <div class="col-md-12 text-end">
+                <button type="submit" class="btn btn-primary">Add Update</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="text-muted small mt-2">You don't have permission to add status updates for this shipment.</div>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

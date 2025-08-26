@@ -1,0 +1,57 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<style>
+body, .container-fluid {
+    background: #181a20 !important;
+    color: #fff !important;
+}
+h1, h5, .card-title, .card-text {
+    color: #fff !important;
+}
+.card {
+    background: rgba(255,255,255,0.08) !important;
+    border: none;
+}
+</style>
+<div class="container-fluid">
+    <h1>Sales Dashboard</h1>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Total Revenue</h5>
+                    <p class="card-text h2">${{ total_revenue|floatformat:2 }}</p>
+                </div>
+            </div>
+        </div>
+        </div>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Sales in Last 7 Days</h5>
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('salesChart');
+        const salesData = JSON.parse('{{ sales_data_for_chart|safe }}');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: salesData.labels,
+                datasets: [{
+                    label: 'Sales ($)',
+                    data: salesData.data,
+                    // ...
+                }]
+            },
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="my-4">Notifications</h2>
+<div class="card">
+  <div class="card-body">
+    {% if notifications %}
+      <ul class="list-group list-group-flush">
+        {% for notification in notifications %}
+          <li class="list-group-item d-flex justify-content-between align-items-center {% if not notification.is_read %}fw-bold bg-light{% endif %}">
+            <span>{{ notification.message }}</span>
+            <span class="text-muted small">{{ notification.created_at|date:"M d, Y, P" }}</span>
+            {% if not notification.is_read %}
+              <form method="post" action="{% url 'mark_notification_read' notification.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-success ms-2">Mark as read</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-muted">You have no notifications.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

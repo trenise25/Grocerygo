@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Active Delivery</h2>
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6" id="order-details">
+        <h5>Order #{{ assignment.order.order_number }}</h5>
+        <p class="mb-1"><strong>Status:</strong> <span class="badge text-bg-info">{{ assignment.get_status_display }}</span></p>
+        <p class="mb-1"><strong>Customer:</strong> {{ assignment.order.first_name }} {{ assignment.order.last_name }}</p>
+        <p class="mb-1"><strong>Phone:</strong> {{ assignment.order.phone }}</p>
+        <p class="mb-1"><strong>Address:</strong> {{ assignment.order.address_line_1 }}, {{ assignment.order.address_line_2 }} {{ assignment.order.city }}, {{ assignment.order.state }}, {{ assignment.order.country }}</p>
+        <p class="mb-1"><strong>Scheduled:</strong> {{ assignment.scheduled_time|date:'M d, Y H:i' }}</p>
+      </div>
+      <div class="col-md-6">
+        {% with q=assignment.order.address_line_1|add:', '|add:assignment.order.city|add:', '|add:assignment.order.state|add:', '|add:assignment.order.country %}
+          <a class="btn btn-outline-primary w-100 mb-2" target="_blank" href="https://www.google.com/maps/search/?api=1&query={{ q|urlencode }}">
+            <i class="fa fa-map"></i> Open in Google Maps
+          </a>
+        {% endwith %}
+        {% if shipment %}
+          <a class="btn btn-outline-dark w-100 mb-2" href="{% url 'logistics:shipment_detail' shipment.id %}">
+            <i class="fa fa-truck"></i> View Shipment
+          </a>
+        {% endif %}
+        <div class="btn-group w-100" role="group">
+          {% if assignment.status == 'ASSIGNED' %}
+            <a class="btn btn-success" href="{% url 'agents:accept_assignment' assignment.id %}"><i class="fa fa-check"></i> Accept</a>
+          {% endif %}
+          {% if assignment.status == 'ASSIGNED' or assignment.status == 'ACCEPTED' %}
+            <a class="btn btn-warning" href="{% url 'agents:pick_up_assignment' assignment.id %}"><i class="fa fa-box"></i> Pick Up</a>
+          {% endif %}
+          {% if assignment.status == 'ACCEPTED' or assignment.status == 'PICKED_UP' %}
+            <a class="btn btn-primary" href="{% url 'agents:complete_assignment' assignment.id %}"><i class="fa fa-flag-checkered"></i> Mark Delivered</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<a href="{% url 'logistics:dashboard' %}" class="btn btn-outline-secondary"><i class="fa fa-arrow-left"></i> Back to Logistics</a>
+{% endblock %}
